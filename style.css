@@ -1,0 +1,69 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#viewer {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  font: 14px Arial, sans-serif;
+}
+
+#viewer {
+  position: relative;
+}
+
+#scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.upload-button {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 8px 12px;
+  background: white;
+  color: black;
+  cursor: pointer;
+}
+
+#video-upload {
+  display: none;
+}
+
+.status,
+.controls-hint {
+  position: absolute;
+  bottom: 16px;
+  padding: 8px;
+  background: white;
+  color: black;
+}
+
+.status {
+  left: 16px;
+}
+
+.status.is-error {
+  color: #b00020;
+}
+
+.status.is-hidden {
+  display: none;
+}
+
+.controls-hint {
+  right: 16px;
+}
+
+#video-source {
+  display: none;
+}

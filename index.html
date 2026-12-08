@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Map Explorer</title>
+    <link rel="stylesheet" href="./style.css">
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <main id="viewer" aria-label="3D map explorer">
+      <canvas id="scene" aria-label="3D map"></canvas>
+
+      <label class="upload-button" for="video-upload">
+          <span id="upload-label">Upload video</span>
+          <input id="video-upload" type="file" accept="video/*">
+      </label>
+
+      <div id="status" class="status" role="status" aria-live="polite">Loading map…</div>
+
+      <div class="controls-hint">WASD to move · Click to look · Esc to release</div>
+    </main>
+
+    <video id="video-source" playsinline muted loop></video>
+  </body>
+</html>
