@@ -18,6 +18,8 @@ scene.background = new THREE.Color(0x11151b);
 
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 2000);
 const controls = new PointerLockControls(camera, document.body);
+const audioListener = new THREE.AudioListener();
+camera.add(audioListener);
 const clock = new THREE.Clock();
 const movement = { forward: false, backward: false, left: false, right: false };
 
@@ -30,6 +32,7 @@ scene.add(keyLight);
 let mapRoot;
 let mapBounds;
 let screenMeshes = [];
+let speakerAudio;
 let videoTexture;
 let activeVideoUrl;
 let statusTimer;
@@ -63,6 +66,21 @@ function findScreenMeshes(root) {
     });
   }
   return [...meshes];
+}
+
+function attachAudioToSpeakers(root) {
+  let speakers;
+  root.traverse((object) => {
+    if (!speakers && normalizeName(object.name) === "speakers") speakers = object;
+  });
+  if (!speakers) return false;
+
+  speakerAudio = new THREE.PositionalAudio(audioListener);
+  speakerAudio.setRefDistance(10 * worldScale);
+  speakerAudio.setMaxDistance(100 * worldScale);
+  speakerAudio.setMediaElementSource(video);
+  speakers.add(speakerAudio);
+  return true;
 }
 
 function placePlayer() {
@@ -124,14 +142,25 @@ uploadInput.addEventListener("change", () => {
     uploadInput.value = "";
     return;
   }
+  if (!speakerAudio) {
+    showStatus('The FBX does not contain a "Speakers" object for audio.', true);
+    uploadInput.value = "";
+    return;
+  }
   if (screenMeshes.length === 0) {
     showStatus('The FBX does not contain a mesh named "Screen Unedited".', true);
     uploadInput.value = "";
     return;
   }
 
+  audioListener.context.resume().catch((error) => {
+    console.error("Could not enable positional audio:", error);
+    showStatus("Could not enable audio playback in this browser.", true);
+  });
+
   const nextUrl = URL.createObjectURL(file);
   video.pause();
+  video.muted = false;
   video.src = nextUrl;
   video.load();
   video.addEventListener("loadeddata", async function onLoaded() {
@@ -177,12 +206,16 @@ function setMovementKey(event, pressed) {
       movement.backward = pressed;
       break;
     case "KeyA":
-    case "ArrowLeft":
       movement.left = pressed;
       break;
     case "KeyD":
-    case "ArrowRight":
       movement.right = pressed;
+      break;
+    case "ArrowUp":
+      movement.forward = pressed;
+      break;
+    case "ArrowDown":
+      movement.backward = pressed;
       break;
     default:
       return;
@@ -190,7 +223,30 @@ function setMovementKey(event, pressed) {
   event.preventDefault();
 }
 
-document.addEventListener("keydown", (event) => setMovementKey(event, true));
+document.addEventListener("keydown", (event) => {
+  if (event.code === "KeyP" && video.src) {
+    event.preventDefault();
+    if (video.paused) {
+      video.play().catch((error) => {
+        console.error("Could not resume video playback:", error);
+        showStatus("Could not resume video playback.", true);
+      });
+    } else {
+      video.pause();
+    }
+    return;
+  }
+
+  if ((event.code === "ArrowLeft" || event.code === "ArrowRight") && video.src) {
+    event.preventDefault();
+    const offset = event.code === "ArrowLeft" ? -1 : 1;
+    const end = Number.isFinite(video.duration) ? video.duration : Number.POSITIVE_INFINITY;
+    video.currentTime = THREE.MathUtils.clamp(video.currentTime + offset, 0, end);
+    return;
+  }
+
+  setMovementKey(event, true);
+});
 document.addEventListener("keyup", (event) => setMovementKey(event, false));
 window.addEventListener("blur", () => {
   movement.forward = false;
@@ -231,12 +287,15 @@ loader.load(
     camera.far = Math.max(2000, mapBounds.getSize(new THREE.Vector3()).length() * 2);
     camera.updateProjectionMatrix();
     placePlayer();
+    const hasSpeakers = attachAudioToSpeakers(root);
     showStatus(
-      screenMeshes.length > 0
+      screenMeshes.length > 0 && hasSpeakers
         ? "Map ready. Upload a video to put it on the screen."
-        : 'Map loaded, but no "Screen Unedited" mesh was found.',
-      screenMeshes.length === 0,
-      screenMeshes.length > 0,
+        : screenMeshes.length === 0
+          ? 'Map loaded, but no "Screen Unedited" mesh was found.'
+          : 'Map loaded, but no "Speakers" object was found.',
+      screenMeshes.length === 0 || !hasSpeakers,
+      screenMeshes.length > 0 && hasSpeakers,
     );
   },
   (event) => {
